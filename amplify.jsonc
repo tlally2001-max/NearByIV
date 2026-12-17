@@ -1,0 +1,17 @@
+{
+  "name": "nearbyiv-db-pilot",
+  "deploy": {
+    "install": "echo No package dependencies",
+    "build": "cd aws-pilot && node build.mjs",
+    "output_directory": "aws-pilot/dist"
+  },
+  "backend": {
+    "auth": {
+      "appName": "NearByIV database pilot",
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true
+      }
+    }
+  }
+}
