@@ -1,0 +1,1 @@
+export function readAllRows<T>(options: { backend: string; key: string; select: string; order?: string; filters?: Record<string, string>; pageSize?: number; maxRows?: number }, fetcher?: typeof fetch): Promise<T[]>;

@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { serializeJsonLd } from "@/lib/json-ld";
+import { createClient } from "@/lib/aws/server";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LocationPageClient } from "./location-client";
@@ -25,27 +26,8 @@ const STATE_MAP: Record<string, string> = {
   wisconsin: "Wisconsin", wyoming: "Wyoming",
 };
 
-export async function generateStaticParams() {
-  try {
-    const statesRes = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/providers?select=state:State&order=State.asc`,
-      {
-        headers: {
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",
-        },
-      }
-    );
-    const statesData: Array<{ state: string }> = statesRes.ok ? await statesRes.json() : [];
-    const states = [...new Set(statesData.map((p) => p.state).filter(Boolean))].map((s) =>
-      s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-    );
-
-    return states.map((state) => ({ state }));
-  } catch {
-    // Fallback: generate all 50 states from STATE_MAP if fetch fails
-    return Object.keys(STATE_MAP).map((state) => ({ state }));
-  }
-}
+// Render on demand in the isolated pilot rather than prerender thousands of pages.
+export async function generateStaticParams() { return []; }
 
 export async function generateMetadata({
   params,
@@ -190,11 +172,11 @@ export default async function StatePage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <LocationPageClient
         state={state}

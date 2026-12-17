@@ -1,0 +1,11 @@
+# NearByIV full-site AWS migration pilot
+- Isolated app: nearbyiv-db-pilot (us-east-2), existing seeded backend, Git branch aws-db-pilot.
+- The source website design, public routes, provider-validation rules and public listing fields remain intact. Data reads use Amplify's PostgREST-compatible API through the AWS SDK or a paged read helper.
+- Data grants are column-scoped, SELECT only; the existing RLS excludes hidden/disputed rows. No source Supabase or Vercel production change.
+- The source inventory of 3,424 rows is copied unchanged; the public directory filters the original listing validation rules, so public visible counts may be lower.
+- The diagnostic page is retained at /__migration/index.html.
+- Pilot robots and response headers block indexing, production analytics removed. The sitemap uses the pilot origin for QA and is never submitted.
+- New account registration, confirmation/reset emails, password changes, Retell, Twilio, inbound webhooks and paid AI are disabled for isolation. The provider assistant returns a clearly marked listing-backed dry run.
+- Existing source auth has no users. Pilot login uses Amplify email/password with HTTP-only cookies and server-verified access, for a separately created test user only.
+- Before cutover: complete UI and auth QA, test configured external-service sandbox integrations (signature verification, authentication, permissions, rate limits, no public arbitrary outbound endpoints), compare all routes/SEO/metrics with the current site, refresh database snapshot/checksum, and authorize DNS. Keep the production site and original services available for rollback.
+- Build installs pinned new Amplify SDK dependencies. The prior npm lockfile will be refreshed and committed after verifying the build before production cutover.

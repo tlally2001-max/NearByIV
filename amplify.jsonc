@@ -1,13 +1,13 @@
 {
   "name": "nearbyiv-db-pilot",
   "deploy": {
-    "install": "echo No package dependencies",
-    "build": "cd aws-pilot && node build.mjs",
-    "output_directory": "aws-pilot/dist"
+    "install": "npm install --no-audit --no-fund",
+    "build": "node --test aws-pilot/directory.test.mjs && cd aws-pilot && node build.mjs && cd .. && node aws-pilot/copy-diagnostic.mjs && npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
   },
   "backend": {
     "auth": {
-      "appName": "NearByIV database pilot",
+      "appName": "NearByIV website migration pilot",
       "emailAndPassword": {
         "enabled": true,
         "disableSignUp": true

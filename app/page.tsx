@@ -1,5 +1,7 @@
+import { serializeJsonLd } from "@/lib/json-ld";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { readDirectory } from "@/lib/aws/directory";
+import { createClient } from "@/lib/aws/server";
 import { USAMapComponent } from "./locations/usa-map-component";
 import { LocationSearch } from "./locations/location-search";
 import { StateFilterDropdown } from "@/components/state-filter-dropdown";
@@ -81,13 +83,7 @@ async function MapSection() {
 }
 
 async function SearchSection() {
-  const supabase = await createClient();
-
-  // Fetch providers for city list
-  const { data: allProviders } = await supabase
-    .from("providers")
-    .select("City, State, postal_code")
-    .limit(10000);
+  const allProviders = await readDirectory<{ City: string; State: string; postal_code?: string }>("City,State,postal_code");
 
   const cityCounts = new Map<string, { city: string; state: string; count: number; zips: Set<string> }>();
   (allProviders || []).forEach((provider: { City: string; State: string; postal_code?: string }) => {
@@ -130,7 +126,7 @@ export default function Home() {
         <script
           key={index}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
         />
       ))}
 

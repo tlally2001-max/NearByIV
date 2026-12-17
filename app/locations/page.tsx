@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { readDirectory } from "@/lib/aws/directory";
+import type { DirectoryProvider } from "@/lib/directory-validation";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/aws/server";
 import { Header } from "@/components/header";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { USAMapComponent } from "./usa-map-component";
@@ -40,10 +42,7 @@ export default async function LocationsPage() {
   });
 
   // Fetch top 20 cities by provider count
-  const { data: allProviders } = await supabase
-    .from("providers")
-    .select("business_name, City, State, postal_code, treatments, personalized_bio, service_areas, is_confirmed_mobile")
-    .limit(10000);
+  const allProviders = await readDirectory<DirectoryProvider & { postal_code?: string | null }>("business_name,City,State,postal_code,treatments,personalized_bio,service_areas,is_confirmed_mobile");
 
   const validatedProviders = dedupeValidatedProviders(allProviders || []);
 

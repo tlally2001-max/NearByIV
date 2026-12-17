@@ -1,9 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
+import { serializeJsonLd } from "@/lib/json-ld";
+import { createClient } from "@/lib/aws/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LocationPageClient } from "../location-client";
 import { dedupeValidatedProviders, isValidCity, slugifyLocation } from "@/lib/directory-validation";
 
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
 // State slug to full name mapping
@@ -24,31 +26,8 @@ const STATE_MAP: Record<string, string> = {
   wisconsin: "Wisconsin", wyoming: "Wyoming",
 };
 
-export async function generateStaticParams() {
-  try {
-    const citiesRes = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/providers?select=city_slug,state:State&city_slug=not.is.null&order=city_slug.asc`,
-      {
-        headers: {
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",
-        },
-      }
-    );
-    const citiesData: Array<{ city_slug: string; state: string }> = citiesRes.ok ? await citiesRes.json() : [];
-
-    const params: Array<{ state: string; city: string }> = [];
-    citiesData.forEach((item) => {
-      if (item.state && item.city_slug) {
-        const stateSlug = item.state.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        params.push({ state: stateSlug, city: item.city_slug });
-      }
-    });
-
-    return params;
-  } catch {
-    return [];
-  }
-}
+// Render on demand in the isolated pilot rather than prerender thousands of pages.
+export async function generateStaticParams() { return []; }
 
 export async function generateMetadata({
   params,
@@ -171,11 +150,11 @@ export default async function CityPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <LocationPageClient
         state={state}

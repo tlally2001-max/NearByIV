@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
+import { readDirectory } from "@/lib/aws/directory";
+import type { DirectoryProvider } from "@/lib/directory-validation";
+export const dynamic = "force-dynamic";
 import { dedupeValidatedProviders, slugifyLocation } from "@/lib/directory-validation";
 
-const BASE_URL = "https://nearbyiv.com";
+const BASE_URL = "https://nearbyiv-db-pilot.amplify.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static pages - core sitemap
@@ -59,23 +62,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch all providers for dynamic route generation
   const dynamicPages: MetadataRoute.Sitemap = [];
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-    if (supabaseUrl && supabaseKey) {
-      const res = await fetch(
-        `${supabaseUrl}/rest/v1/providers?select=business_name,City,State,city_slug,provider_slug,treatments,personalized_bio,service_areas,is_confirmed_mobile&city_slug=not.is.null&provider_slug=not.is.null`,
-        {
-          headers: {
-            apikey: supabaseKey,
-            Authorization: `Bearer ${supabaseKey}`,
-          },
-          next: { revalidate: 86400 }, // Cache for 24 hours
-        }
-      );
-
-      if (res.ok) {
-        const providers = dedupeValidatedProviders(await res.json());
+    const rows = await readDirectory<DirectoryProvider>("business_name,City,State,city_slug,provider_slug,treatments,personalized_bio,service_areas,is_confirmed_mobile", {filters:{city_slug:"not.is.null",provider_slug:"not.is.null"}});
+    const providers = dedupeValidatedProviders(rows);
 
         // Track unique states and state+city combos
         const uniqueStates = new Set<string>();
@@ -127,8 +115,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.8,
           });
         });
-      }
-    }
   } catch {
     // Fall back to static pages only
   }

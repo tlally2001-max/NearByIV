@@ -54,7 +54,7 @@ export function ProviderAssistant({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      content: `Hi! I'm ${providerName} Assistant. What can I assist you with today?`,
+      content: `This AWS pilot tests the ${providerName} directory assistant using migrated public listing information. Live AI and provider messaging are disabled.`,
     },
   ]);
   const [input, setInput] = useState("");

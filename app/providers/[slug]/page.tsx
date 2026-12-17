@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/aws/server";
 import { slugifyLocation } from "@/lib/directory-validation";
 import { notFound, permanentRedirect } from "next/navigation";
 

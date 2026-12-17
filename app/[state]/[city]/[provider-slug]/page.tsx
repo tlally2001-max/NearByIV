@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { serializeJsonLd } from "@/lib/json-ld";
+import { createClient } from "@/lib/aws/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -40,46 +41,28 @@ type Provider = {
   verification_source: string | null;
 };
 
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/providers?select=state:State,city_slug,provider_slug&city_slug=not.is.null&provider_slug=not.is.null&order=city_slug.asc`,
-      {
-        headers: {
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "",
-        },
-      }
-    );
-
-    if (!response.ok) return [];
-
-    const providers: Array<{ state: string; city_slug: string; provider_slug: string }> = await response.json();
-    return providers.map((provider) => ({
-      state: provider.state.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-      city: provider.city_slug,
-      "provider-slug": provider.provider_slug,
-    }));
-  } catch (error) {
-    console.error("Failed to generate static params:", error);
-    return [];
-  }
-}
+// Render on demand in the isolated pilot rather than prerender thousands of pages.
+export async function generateStaticParams() { return []; }
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ state: string; city: string; "provider-slug": string }>;
 }): Promise<Metadata> {
-  const { city, "provider-slug": providerSlug } = await params;
+  const { state, city, "provider-slug": providerSlug } = await params;
   const supabase = await createClient();
   const { data } = await supabase
     .from("providers")
     .select("name:business_name, city:City, state:State, treatments, is_confirmed_mobile, personalized_bio, service_areas")
     .eq("city_slug", city)
+    .ilike("State", state.replace(/-/g, " "))
     .eq("provider_slug", providerSlug)
-    .single();
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!data || !isValidatedProvider(data)) {
     return { title: "Provider Not Found | NearbyIV", robots: { index: false, follow: false } };
@@ -102,14 +85,17 @@ export async function generateMetadata({
   };
 }
 
-async function ProfileContent({ city, providerSlug }: { city: string; providerSlug: string }) {
+async function ProfileContent({ state, city, providerSlug }: { state: string; city: string; providerSlug: string }) {
   const supabase = await createClient();
   const { data: provider } = await supabase
     .from("providers")
     .select("name:business_name, city:City, state:State, id, slug, city_slug, provider_slug, seo_url_path, website, phone, address, postal_code, rating, reviews, hero_image, treatments, service_areas, is_confirmed_mobile, personalized_bio, menu_highlights, working_hours, medical_staff_type, verification_status, last_verified_at, verification_source")
     .eq("city_slug", city)
+    .ilike("State", state.replace(/-/g, " "))
     .eq("provider_slug", providerSlug)
-    .single();
+    .order("id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!provider || !isValidatedProvider(provider)) {
     notFound();
@@ -253,11 +239,11 @@ async function ProfileContent({ city, providerSlug }: { city: string; providerSl
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
       />
 
       <Breadcrumbs
@@ -537,8 +523,8 @@ export default function ProviderPage({
 async function ProfileContentWrapper({
   params,
 }: ProviderPageProps) {
-  const { city, "provider-slug": providerSlug } = await params;
-  return <ProfileContent city={city} providerSlug={providerSlug} />;
+  const { state, city, "provider-slug": providerSlug } = await params;
+  return <ProfileContent state={state} city={city} providerSlug={providerSlug} />;
 }
 
 async function ProfileContentBackButton({

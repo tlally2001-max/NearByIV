@@ -1,4 +1,5 @@
 import { ProviderGrid } from "../provider-grid";
+import { readDirectory } from "@/lib/aws/directory";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Header } from "@/components/header";
@@ -7,7 +8,7 @@ import { dedupeValidatedProviders } from "@/lib/directory-validation";
 import Link from "next/link";
 
 // Allow query parameters to work with revalidation
-export const revalidate = 3600; // Revalidate every hour
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Mobile IV Therapy Providers — Browse All Listings",
@@ -25,18 +26,11 @@ export const metadata: Metadata = {
 
 async function fetchAllProviders(): Promise<Parameters<typeof ProviderGrid>[0]["providers"]> {
   const cols = "id,slug,name:business_name,city:City,state:State,city_slug,provider_slug,website,rating,reviews,hero_image,treatments,is_confirmed_mobile,personalized_bio,service_areas";
-  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/providers?select=${cols}&order=rating.desc.nullslast&limit=5000`;
-
   try {
-    const res = await fetch(url, {
-      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "" },
-    });
-    if (!res.ok) {
-      console.error("Provider inventory request failed", res.status, await res.text());
-      return [];
-    }
-    return dedupeValidatedProviders(await res.json()) as Parameters<typeof ProviderGrid>[0]["providers"];
-  } catch {
+    const rows = await readDirectory<Parameters<typeof ProviderGrid>[0]["providers"][number]>(cols, { order: "rating.desc.nullslast" });
+    return dedupeValidatedProviders(rows);
+  } catch (error) {
+    console.error("Provider inventory request failed", error);
     return [];
   }
 }
