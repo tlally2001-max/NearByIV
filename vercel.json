@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "aws-db-pilot": false
+    }
+  }
+}

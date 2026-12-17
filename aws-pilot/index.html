@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>NearByIV | AWS database pilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="label">NearByIV · AWS migration</p>
+      <h1>Provider database test</h1>
+      <p>Read-only preview. The live NearByIV site and Supabase database remain unchanged.</p>
+    </header>
+    <section class="metrics" aria-label="Database status">
+      <div><span>Imported providers</span><strong id="count">—</strong></div>
+      <div><span>Connection status</span><strong id="connection">Checking…</strong></div>
+    </section>
+    <section class="directory">
+      <div class="bar">
+        <h2>Provider records</h2>
+        <label>State <select id="state"><option value="">All states</option></select></label>
+      </div>
+      <p id="status" role="status" aria-live="polite">Connecting to AWS Amplify…</p>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Provider</th><th scope="col">City</th><th scope="col">State</th><th scope="col">Rating</th><th scope="col">Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <nav aria-label="Pagination"><button id="previous" disabled>Previous</button><span id="page">Page 1</span><button id="next" disabled>Next</button></nav>
+    </section>
+  </main>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

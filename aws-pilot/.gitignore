@@ -1,0 +1,7 @@
+dist/
+seed.sql
+*.jsonl
+*.csv
+.env*
+.secrets/
+amplify.local.json
