@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-// Edge-compatible Next 16.1 middleware; protected content is independently verified on the server.
-export function middleware(request: NextRequest) {
+// Next 16.5 native Amplify proxy; protected content is independently verified on the server.
+export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
   response.headers.set("X-Robots-Tag","noindex, nofollow");
   if (/^\/(?:auth|protected|api)(?:\/|$)/.test(request.nextUrl.pathname)) response.headers.set("Cache-Control","private, no-store");

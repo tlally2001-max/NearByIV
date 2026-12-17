@@ -92,7 +92,7 @@ export default async function LocationsPage() {
 
   const stateLocations: Record<string, string[]> = {};
   validatedProviders.forEach((provider) => {
-    if (provider.State && isValidCity(provider.City)) {
+    if (provider.State && provider.City && isValidCity(provider.City)) {
       const state = canonicalStateName(provider.State);
       if (!stateLocations[state]) {
         stateLocations[state] = [];
